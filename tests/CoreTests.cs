@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace EndfieldSteamBridge
@@ -63,6 +64,12 @@ namespace EndfieldSteamBridge
             Directory.CreateDirectory(root);
             try
             {
+                LaunchOptionsTests(root);
+                if (Environment.GetEnvironmentVariable("QAQR_STEAM_VDF_TESTS_ONLY") == "1")
+                {
+                    MultiGameTests(root);
+                    Console.WriteLine("ALL " + count + " VDF CHECKS PASSED"); return 0;
+                }
                 AppInfoTests(root);
                 ChannelTests(root);
                 AutoSyncTests();
@@ -237,6 +244,126 @@ namespace EndfieldSteamBridge
             Detection.ClientStatus(launchers["official"], games["bilibili"], "official", out matched); Check(!matched, "reject official launcher paired with bilibili game");
             Detection.ClientStatus(launchers["bilibili"], games["official"], "bilibili", out matched); Check(!matched, "reject bilibili launcher paired with official game");
         }
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        private static extern bool CreateHardLink(string link, string existing, IntPtr security);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.U1)]
+        private static extern bool CreateSymbolicLink(string link, string existing, uint flags);
+
+        private static void LaunchOptionsTests(string root)
+        {
+            const ulong owner = 76561197960265729UL;
+            string steam = Path.Combine(root, "VDF Steam");
+            string config = LaunchOptions.ConfigPath(steam, owner), dir = Path.GetDirectoryName(config);
+            string text = "// keep 中文\r\n\"UserLocalConfigStore\" { \"Software\" { \"Valve\" { \"Steam\" { \"apps\" { \"4732690\" { \"LaunchOptions\" \"-old\" } } } } } }\r\n";
+            Directory.CreateDirectory(dir);
+            File.WriteAllText(config, text, new UTF8Encoding(true));
+            byte[] original = File.ReadAllBytes(config);
+            var state = new Installation { SteamRoot = steam, RuntimeExecutable = Path.Combine(root, "Bridge 空 格.exe") };
+            LaunchOptions.Prepare(state, owner);
+            string oldTemp = config + ".steam-bridge-tmp";
+            File.WriteAllText(oldTemp, "unrelated");
+            LaunchOptions.Apply(state);
+            Check(File.ReadAllBytes(config).Take(3).SequenceEqual(original.Take(3)) &&
+                File.ReadAllText(config) == text.Replace("\"-old\"", KeyValues.Quote(state.ManagedLaunchOptions)),
+                "only the launch option span changes; UTF-8 BOM and comments stay intact");
+            LaunchOptions.Restore(state);
+            Check(File.ReadAllBytes(config).SequenceEqual(original) && File.ReadAllText(oldTemp) == "unrelated",
+                "restore preserves bytes and never consumes an old fixed-name temp file");
+
+            string edited = text.Replace("-old", "-manual");
+            File.WriteAllText(config, edited);
+            Throws(() => LaunchOptions.Apply(state), "apply refuses manual edits");
+            Throws(() => LaunchOptions.Restore(state), "restore refuses manual edits");
+            Check(File.ReadAllText(config) == edited, "manual launch options survive both calls");
+            File.WriteAllBytes(config, original);
+            using (var snapshot = new SteamConfigFile(steam, owner, config, true))
+            {
+                File.WriteAllText(config, text + "// another writer");
+                Throws(() => snapshot.Replace("wrong"), "a stale snapshot cannot overwrite an unrelated change");
+            }
+            Check(File.ReadAllText(config).EndsWith("// another writer"), "the newer VDF survives");
+            File.WriteAllBytes(config, original);
+            using (var snapshot = new SteamConfigFile(steam, owner, config, true))
+            {
+                string incoming = Path.Combine(dir, "new-config");
+                File.WriteAllBytes(incoming, original);
+                File.Replace(incoming, config, null);
+                Throws(() => snapshot.Replace("wrong"), "refuse a different VDF even with identical bytes");
+            }
+            state.LaunchOptionsPath = LaunchOptions.ConfigPath(steam, owner + 1);
+            File.WriteAllText(oldTemp, "sentinel");
+            Throws(() => LaunchOptions.Validate(state), "reject an unexpected account path");
+            state.LaunchOptionsPath = config;
+            File.SetAttributes(config, FileAttributes.ReadOnly);
+            try { Throws(() => LaunchOptions.Apply(state), "a failed replacement is reported"); }
+            finally { File.SetAttributes(config, FileAttributes.Normal); }
+            Check(File.ReadAllBytes(config).SequenceEqual(original) && Directory.GetFiles(dir).Length == 2 &&
+                File.ReadAllText(oldTemp) == "sentinel", "a failed replace leaves the original and no owned temp");
+            var legacy = new Installation();
+            LaunchOptions.Validate(legacy); LaunchOptions.Restore(legacy);
+            Check(legacy.LaunchOptionsPath == null, "0.2.x restore does not need a VDF");
+
+            Throws(() => SteamConfigFile.CheckEntry(FileAttributes.ReparsePoint, 1, false), "reject a linked file handle");
+            Throws(() => SteamConfigFile.CheckEntry(FileAttributes.Directory | FileAttributes.ReparsePoint, 1, true), "reject a junction handle");
+            Throws(() => SteamConfigFile.CheckEntry(FileAttributes.Normal, 2, false), "reject an additional hard link");
+            string other = Path.Combine(root, "other fixture.vdf");
+            string prefix = Path.GetFullPath(root) + Path.DirectorySeparatorChar;
+            if (!new[] { steam, config, other, dir }.All(p => Path.GetFullPath(p).StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+                throw new Exception("unsafe fixture path");
+            if (CreateHardLink(other, config, IntPtr.Zero))
+            {
+                try
+                {
+                    Throws(() => LaunchOptions.Prepare(state, owner), "prepare refuses a real multiply linked VDF");
+                    Throws(() => LaunchOptions.Apply(state), "apply refuses a real multiply linked VDF");
+                    Throws(() => LaunchOptions.Restore(state), "restore refuses a real multiply linked VDF");
+                    Check(File.ReadAllBytes(other).SequenceEqual(original), "the second file name is unchanged");
+                }
+                finally { File.Delete(other); }
+            }
+            else Console.WriteLine("SKIP hard-link fixture: " + Marshal.GetLastWin32Error());
+
+            File.WriteAllBytes(other, original);
+            File.Delete(config);
+            if (CreateSymbolicLink(config, other, 2))
+            {
+                try
+                {
+                    Throws(() => LaunchOptions.Prepare(state, owner), "prepare refuses a real file symlink");
+                    Throws(() => LaunchOptions.Apply(state), "apply refuses a real file symlink");
+                    Throws(() => LaunchOptions.Restore(state), "restore refuses a real file symlink");
+                }
+                finally { File.Delete(config); }
+            }
+            else Console.WriteLine("SKIP file symlink fixture: " + Marshal.GetLastWin32Error());
+            File.WriteAllBytes(config, original);
+            int index = 0;
+            foreach (string suffix in new[] { "", "userdata", @"userdata\1", @"userdata\1\config" })
+            {
+                string alias = Path.Combine(root, "linked Steam " + index++);
+                string link = Path.Combine(alias, suffix), destination = Path.Combine(steam, suffix);
+                if (!new[] { link, destination }.All(p => Path.GetFullPath(p).StartsWith(prefix, StringComparison.OrdinalIgnoreCase)))
+                    throw new Exception("unsafe fixture link");
+                Directory.CreateDirectory(Path.GetDirectoryName(link));
+                if (!CreateSymbolicLink(link, destination, 3))
+                {
+                    Console.WriteLine("SKIP directory symlink fixture: " + Marshal.GetLastWin32Error());
+                    break;
+                }
+                try
+                {
+                    var throughLink = new Installation { SteamRoot = alias, SteamId = owner, LaunchOptionsPath = LaunchOptions.ConfigPath(alias, owner) };
+                    Throws(() => LaunchOptions.Prepare(throughLink, owner), "prepare rejects directory link at Steam/" + suffix);
+                    Throws(() => LaunchOptions.Validate(throughLink), "validate rejects directory link at Steam/" + suffix);
+                    Throws(() => LaunchOptions.Apply(throughLink), "apply rejects directory link at Steam/" + suffix);
+                    Throws(() => LaunchOptions.Restore(throughLink), "restore rejects directory link at Steam/" + suffix);
+                }
+                finally { Directory.Delete(link); }
+            }
+            Check(File.ReadAllBytes(config).SequenceEqual(original) && File.ReadAllBytes(other).SequenceEqual(original), "link targets preserved");
+        }
+
         private static void MultiGameTests(string root)
         {
             Check(GameProfile.Get(null) == GameProfile.Endfield && GameProfile.Endfield.StatePath != GameProfile.Wuthering.StatePath && GameProfile.Endfield.TaskName != GameProfile.Wuthering.TaskName, "legacy defaults and per-game state/task isolation");
