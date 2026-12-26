@@ -185,7 +185,7 @@ namespace EndfieldSteamBridge
             var logs = NavigationLink("本地记录与备份", "\uE8B7");
             logs.Click += delegate { Directory.CreateDirectory(SelectedGame.Home); Process.Start("explorer.exe", Arguments.Quote(SelectedGame.Home)); };
             var project = NavigationLink("GitHub 开源项目", "\uE774");
-            project.Click += delegate { Process.Start(new ProcessStartInfo("https://github.com/QAQ-Revival/Steam-Bridge") { UseShellExecute = true }); };
+            project.Click += delegate { Process.Start(new ProcessStartInfo("https://github.com/Mira-Tools/Steam-Bridge") { UseShellExecute = true }); };
             sidebar.Controls.Add(library, 0, 5); sidebar.Controls.Add(logs, 0, 6); sidebar.Controls.Add(project, 0, 7);
             var version = MakeLabel("v" + App.Version + "  ·  Windows", 8.5f, FluentTheme.Muted); version.Padding = new Padding(14, 8, 0, 0); sidebar.Controls.Add(version, 0, 8);
             return sidebar;

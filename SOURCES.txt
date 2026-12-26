@@ -1,4 +1,4 @@
-Steam bridge core: https://github.com/QAQ-Revival/Steam-Bridge
+Steam bridge core: https://github.com/Mira-Tools/Steam-Bridge
 License: MIT (see LICENSE).
 Imported from the 0.3.0 core, including subsequent local Mira process-management support.
 The Mira host in qaqr/ provides a JSON command interface over the shared src/ core.
