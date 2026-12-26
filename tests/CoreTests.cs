@@ -448,6 +448,12 @@ namespace EndfieldSteamBridge
             string marker = Path.Combine(folder, ".r123456789abc.exe.runtime.json");
             App.Save(marker, new { version = 2, source = QaqrLauncher.FileName, executable = Path.GetFileName(random), sha256 = digest, sourceSha256 = digest, activated = true });
             var processes = new QaqrProcesses(source);
+            string oldEntry = Path.Combine(folder, QaqrLauncher.LegacyFileName);
+            File.Copy(source, oldEntry);
+            Check(QaqrLauncher.Valid(oldEntry) && new QaqrProcesses(oldEntry).IsManager(source, ""), "old shortcuts can hand off to Mira.exe");
+            App.Save(marker, new { version = 2, source = QaqrLauncher.LegacyFileName, executable = Path.GetFileName(random), sha256 = digest, sourceSha256 = digest });
+            Check(processes.IsManager(random, ""), "old manager markers are still recognized");
+            App.Save(marker, new { version = 2, source = QaqrLauncher.FileName, executable = Path.GetFileName(random), sha256 = digest, sourceSha256 = digest, activated = true });
             Check(processes.IsManager(random, Arguments.Quote(random)) && !processes.IsManager(random, Arguments.Quote(random) + " --type=renderer") && !processes.IsManager(Path.Combine(root, "elsewhere", Path.GetFileName(random)), ""), "random manager identity excludes renderer and another installation");
             App.Save(marker, new { version = 2, source = QaqrLauncher.FileName, executable = Path.GetFileName(random), sha256 = new string('0', 64), sourceSha256 = digest });
             Check(!processes.IsManager(random, ""), "random image digest mismatch is not a QAQR main process");

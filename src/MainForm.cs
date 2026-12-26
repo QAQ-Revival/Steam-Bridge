@@ -105,7 +105,7 @@ namespace EndfieldSteamBridge
             chooseLauncher.Click += delegate { Choose(true); }; chooseGame.Click += delegate { Choose(false); };
             chooseQaqr.Click += async delegate
             {
-                using (var dialog = new OpenFileDialog { Filter = "Mira 稳定入口|QAQ-Revival.exe", Title = "选择 Mira 安装目录中的 QAQ-Revival.exe", CheckFileExists = true })
+                using (var dialog = new OpenFileDialog { Filter = "Mira 稳定入口|Mira.exe;QAQ-Revival.exe", Title = "选择 Mira 安装目录中的 Mira.exe", CheckFileExists = true })
                     if (dialog.ShowDialog(this) == DialogResult.OK) { qaqr.Text = dialog.FileName; await RefreshDetection(); }
             };
             launchMethod.SelectedIndexChanged += async delegate

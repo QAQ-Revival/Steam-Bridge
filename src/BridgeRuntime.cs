@@ -260,7 +260,7 @@ internal static class BridgeRuntime
         try
         {
             if (!BridgeAlive(request)) return 0;
-            if (!QaqrLauncher.Valid(Config.QaqrPath)) throw new InvalidOperationException("Mira 稳定入口不可用，请重新选择 QAQ-Revival.exe。");
+            if (!QaqrLauncher.Valid(Config.QaqrPath)) throw new InvalidOperationException("Mira 稳定入口不可用，请重新选择 Mira.exe。");
             if (String.IsNullOrEmpty(request.QaqrUserData) || !Path.IsPathRooted(request.QaqrUserData)) throw new InvalidDataException("Mira 用户数据路径无效。");
             using (var manager = Process.Start(QaqrLauncher.StartInfo(Config.QaqrPath, request.QaqrUserData))) { }
             // No fixed-name/PID wait: Electron may immediately exit and relaunch, or

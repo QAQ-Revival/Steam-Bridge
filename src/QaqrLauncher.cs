@@ -24,12 +24,17 @@ namespace EndfieldSteamBridge
 
     internal static class QaqrLauncher
     {
-        public const string FileName = "QAQ-Revival.exe";
+        public const string FileName = "Mira.exe", LegacyFileName = "QAQ-Revival.exe";
+        internal static bool IsManagerName(string name)
+        {
+            return String.Equals(name, FileName, StringComparison.OrdinalIgnoreCase) ||
+                String.Equals(name, LegacyFileName, StringComparison.OrdinalIgnoreCase);
+        }
         public static bool Valid(string path)
         {
             try
             {
-                if (String.IsNullOrEmpty(path) || !Path.GetFileName(path).Equals(FileName, StringComparison.OrdinalIgnoreCase) || !Detection.Is64BitExecutable(path)) return false;
+                if (String.IsNullOrEmpty(path) || !IsManagerName(Path.GetFileName(path)) || !Detection.Is64BitExecutable(path)) return false;
                 string app = Path.Combine(Path.GetDirectoryName(path), "resources", "app");
                 var package = ReadObject(Path.Combine(app, "package.json"));
                 return KeyValues.String(package, "name") == "qaq-revival" && KeyValues.String(package, "main") == "./out/main/index.js" && File.Exists(Path.Combine(app, "out", "main", "index.js"));
@@ -39,10 +44,16 @@ namespace EndfieldSteamBridge
         }
         public static string Find()
         {
-            var candidates = new List<string> { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "QAQ-Revival", FileName) };
+            var roots = new List<string> { Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs") };
             foreach (var drive in DriveInfo.GetDrives())
-                if (drive.DriveType == DriveType.Fixed && drive.IsReady) candidates.Add(Path.Combine(drive.RootDirectory.FullName, "QAQ-Revival", FileName));
-            foreach (string candidate in candidates) if (Valid(candidate)) return candidate;
+                if (drive.DriveType == DriveType.Fixed && drive.IsReady) roots.Add(drive.RootDirectory.FullName);
+            foreach (string folder in new[] { "Mira", "QAQ-Revival" })
+                foreach (string root in roots)
+                    foreach (string file in new[] { FileName, LegacyFileName })
+                    {
+                        string candidate = Path.Combine(root, folder, file);
+                        if (Valid(candidate)) return candidate;
+                    }
             return null;
         }
         public static string UserData(string executable, string saved = null)
@@ -107,8 +118,8 @@ namespace EndfieldSteamBridge
         {
             if (String.IsNullOrEmpty(path) || !Detection.Same(Path.GetDirectoryName(path), Path.GetDirectoryName(executable))) return false;
             if (commandLine != null && Regex.IsMatch(commandLine, @"(?:^|\s)--type(?:=|\s)")) return false;
-            if (Detection.Same(path, executable)) return true;
             string name = Path.GetFileName(path);
+            if (Detection.Same(path, executable) || (QaqrLauncher.IsManagerName(name) && QaqrLauncher.Valid(path))) return true;
             if (!Regex.IsMatch(name, @"^[a-z][a-f0-9]{8,24}\.exe$", RegexOptions.IgnoreCase)) return false;
             try
             {
@@ -116,7 +127,7 @@ namespace EndfieldSteamBridge
                 if (!File.Exists(markerPath) || new FileInfo(markerPath).Length > 8192 || !OrdinaryFile(path) || !OrdinaryFile(markerPath)) return false;
                 var marker = QaqrLauncher.ReadObject(markerPath);
                 string version = KeyValues.String(marker, "version"), digest = KeyValues.String(marker, "sha256");
-                if ((version != "1" && version != "2") || KeyValues.String(marker, "source") != QaqrLauncher.FileName || KeyValues.String(marker, "executable") != name || !HashText(digest)) return false;
+                if ((version != "1" && version != "2") || !QaqrLauncher.IsManagerName(KeyValues.String(marker, "source")) || KeyValues.String(marker, "executable") != name || !HashText(digest)) return false;
                 if (version == "2" && !HashText(KeyValues.String(marker, "sourceSha256"))) return false;
                 var file = new FileInfo(path);
                 string fingerprint = file.Length + ":" + file.LastWriteTimeUtc.Ticks + ":" + digest, cached;
@@ -133,7 +144,7 @@ namespace EndfieldSteamBridge
         private static bool OrdinaryFile(string path) { return File.Exists(path) && (File.GetAttributes(path) & FileAttributes.ReparsePoint) == 0; }
         public bool Running()
         {
-            using (var searcher = new ManagementObjectSearcher("SELECT ProcessId, ExecutablePath, CommandLine FROM Win32_Process WHERE Name='QAQ-Revival.exe' OR Name LIKE 'r%.exe'"))
+            using (var searcher = new ManagementObjectSearcher("SELECT ProcessId, ExecutablePath, CommandLine FROM Win32_Process WHERE Name='Mira.exe' OR Name='QAQ-Revival.exe' OR Name LIKE 'r%.exe'"))
             using (var rows = searcher.Get())
                 foreach (ManagementObject row in rows) using (row)
                 {
