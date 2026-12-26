@@ -69,13 +69,13 @@ namespace EndfieldSteamBridge
                 Check(Find(form, "EnableCurrent").Enabled == !missing, "Current-game action must follow readiness.");
                 Check(Find(form, "EnableBoth").Enabled == !missing, "Batch action must require both games to be ready.");
                 Check(Find(form, "ServerChoice").Enabled == (profile == GameProfile.Endfield), "Wuthering server choice must stay locked.");
-                Check(Find(form, "QaqrPath").Visible == useQaqr, "QAQR path must only appear in QAQR mode.");
+                Check(Find(form, "QaqrPath").Visible == useQaqr, "Mira path must only appear in Mira mode.");
                 var managed = (CheckBox)Find(form, "QaqrSteamManaged");
                 Check(managed.Visible == useQaqr && managed.Enabled == useQaqr && managed.Checked == steamManaged, "Steam management switch must reflect the saved selection and launch mode.");
                 if (useQaqr)
                 {
                     managed.Checked = !steamManaged;
-                    Check(scan.QaqrSteamManaged == managed.Checked && Find(form, "OperationStatus").Text.Contains(managed.Checked ? "QAQR 未退出时会继续计时" : "Steam“停止”仅结束计时"), "Toggling Steam management must update pending settings and lifecycle guidance.");
+                    Check(scan.QaqrSteamManaged == managed.Checked && Find(form, "OperationStatus").Text.Contains(managed.Checked ? "Mira 未退出时会继续计时" : "Steam“停止”仅结束计时"), "Toggling Steam management must update pending settings and lifecycle guidance.");
                     CheckLayout(form); managed.Checked = steamManaged;
                 }
                 Check(((FluentButton)Find(form, "Game_" + profile.Id)).Selected, "Navigation must match the displayed game.");
@@ -92,7 +92,7 @@ namespace EndfieldSteamBridge
                 Call(form, "SetBusy", false);
                 form.Size = form.MinimumSize; Application.DoEvents(); CheckLayout(form);
                 Save(form, Path.Combine(output, stem + "-compact.png"));
-                Console.WriteLine("PASS " + profile.Id + " / " + (useQaqr ? "QAQR" : "official") + (missing ? " / missing client" : "") + " at native " + (form.LayoutScale * 100) + "% DPI");
+                Console.WriteLine("PASS " + profile.Id + " / " + (useQaqr ? "Mira" : "official") + (missing ? " / missing client" : "") + " at native " + (form.LayoutScale * 100) + "% DPI");
             }
         }
 
@@ -121,7 +121,7 @@ namespace EndfieldSteamBridge
                 Check(managed.Parent.ClientRectangle.Contains(managed.Bounds) && managed.GetPreferredSize(Size.Empty).Width <= managed.Width, "Steam management switch must fit without clipping.");
             Check(status.Parent.ClientRectangle.Contains(status.Bounds), "Status text must fit its notice card.");
             var measured = TextRenderer.MeasureText(status.Text, status.Font, new Size(status.Width, Int32.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
-            Check(status.Height >= measured.Height, "Full status and QAQR guidance must fit without truncation.");
+            Check(status.Height >= measured.Height, "Full status and Mira guidance must fit without truncation.");
         }
 
         private static void Save(MainForm form, string path)

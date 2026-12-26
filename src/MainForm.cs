@@ -105,7 +105,7 @@ namespace EndfieldSteamBridge
             chooseLauncher.Click += delegate { Choose(true); }; chooseGame.Click += delegate { Choose(false); };
             chooseQaqr.Click += async delegate
             {
-                using (var dialog = new OpenFileDialog { Filter = "QAQR 稳定入口|QAQ-Revival.exe", Title = "选择 QAQR 安装目录中的 QAQ-Revival.exe", CheckFileExists = true })
+                using (var dialog = new OpenFileDialog { Filter = "Mira 稳定入口|QAQ-Revival.exe", Title = "选择 Mira 安装目录中的 QAQ-Revival.exe", CheckFileExists = true })
                     if (dialog.ShowDialog(this) == DialogResult.OK) { qaqr.Text = dialog.FileName; await RefreshDetection(); }
             };
             launchMethod.SelectedIndexChanged += async delegate
@@ -222,9 +222,9 @@ namespace EndfieldSteamBridge
             server = new FluentComboBox { Name = "ServerChoice", Dock = DockStyle.Top, Margin = new Padding(0, 0, 16, 0), AccessibleName = "服务器" };
             server.Items.AddRange(GameChannel.All); server.SelectedItem = GameChannel.Official;
             launchMethod = new FluentComboBox { Name = "LaunchMethod", Dock = DockStyle.Top, Margin = Padding.Empty, AccessibleName = "启动方式" };
-            launchMethod.Items.AddRange(new object[] { "官方启动器", "QAQR（Mod 管理器）" }); launchMethod.SelectedIndex = 0;
-            qaqrSteamManaged = new CheckBox { Name = "QaqrSteamManaged", Text = "由 Steam 管理 QAQR（传递覆盖层）", AccessibleName = "由 Steam 管理 QAQR", Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = Color.Transparent, ForeColor = FluentTheme.Ink, Font = FluentTheme.Font(9.5f), UseVisualStyleBackColor = true };
-            tips.SetToolTip(qaqrSteamManaged, "开启：请先退出已有 QAQR；Steam 会管理本次 QAQR 与其启动的游戏，QAQR 未退出时会继续计时。关闭：仅记录所选游戏时长，保留独立运行的 QAQR。");
+            launchMethod.Items.AddRange(new object[] { "官方启动器", "Mira（Mod 管理器）" }); launchMethod.SelectedIndex = 0;
+            qaqrSteamManaged = new CheckBox { Name = "QaqrSteamManaged", Text = "由 Steam 管理 Mira（传递覆盖层）", AccessibleName = "由 Steam 管理 Mira", Dock = DockStyle.Fill, Margin = Padding.Empty, BackColor = Color.Transparent, ForeColor = FluentTheme.Ink, Font = FluentTheme.Font(9.5f), UseVisualStyleBackColor = true };
+            tips.SetToolTip(qaqrSteamManaged, "开启：请先退出已有 Mira；Steam 会管理本次 Mira 与其启动的游戏，Mira 未退出时会继续计时。关闭：仅记录所选游戏时长，保留独立运行的 Mira。");
             if (File.Exists(App.ConfigPath))
             {
                 try { var config = App.Load<RuntimeConfig>(App.ConfigPath); server.SelectedItem = GameChannel.Get(config.ChannelId); launchMethod.SelectedIndex = LaunchMethod.Normalize(config.LaunchMethod) == LaunchMethod.Qaqr ? 1 : 0; qaqrSteamManaged.Checked = config.QaqrSteamManaged; }
@@ -234,7 +234,7 @@ namespace EndfieldSteamBridge
             client = MakeLabel("正在查找本地启动器与国服客户端…", 9, FluentTheme.Muted); launchCard.Controls.Add(client, 0, 2);
             client.TextChanged += delegate { tips.SetToolTip(client, client.Text); };
             launchCard.Controls.Add(PathRow("官方启动器", "LauncherPath", out launcher, out chooseLauncher), 0, 3);
-            qaqrRow = PathRow("QAQR", "QaqrPath", out qaqr, out chooseQaqr); launchCard.Controls.Add(qaqrRow, 0, 4);
+            qaqrRow = PathRow("Mira", "QaqrPath", out qaqr, out chooseQaqr); launchCard.Controls.Add(qaqrRow, 0, 4);
             launchCard.Controls.Add(qaqrSteamManaged, 0, 5);
             launchCard.Controls.Add(PathRow("游戏客户端", "GamePath", out game, out chooseGame), 0, 6);
             return launchCard;
@@ -366,8 +366,8 @@ namespace EndfieldSteamBridge
             status.Text = current.Error ?? (a == null || !a.Known ? "请确认 Steam 已在线登录，再点击“重新检测”。" : !a.Owned ? "请先在 Steam 商店将 " + profile.SteamName + " 免费添加入库，再重新检测。" : "设置、同步或撤回会退出并重启 Steam，请先关闭游戏与启动器。\nSteam 需以管理员身份运行；两款均就绪后，可一键设置。");
             if (SelectedMethod == LaunchMethod.Qaqr)
                 status.Text = (current.QaqrSteamManaged
-                    ? "QAQR：由 Steam 管理并传递叠加层；启动前请退出已有 QAQR，Steam 需以管理员身份运行。\n请手动选择" + profile.Name + "并开始。Steam“停止”会关闭本次 QAQR 及其游戏；QAQR 未退出时会继续计时。\n"
-                    : "QAQR：请手动选择" + profile.Name + "并开始游戏。此模式仅记录时长，不支持 Steam 原生叠加层。\nSteam“停止”仅结束计时，请手动退出游戏。\n")
+                    ? "Mira：由 Steam 管理并传递叠加层；启动前请退出已有 Mira，Steam 需以管理员身份运行。\n请手动选择" + profile.Name + "并开始。Steam“停止”会关闭本次 Mira 及其游戏；Mira 未退出时会继续计时。\n"
+                    : "Mira：请手动选择" + profile.Name + "并开始游戏。此模式仅记录时长，不支持 Steam 原生叠加层。\nSteam“停止”仅结束计时，请手动退出游戏。\n")
                     + (current.Error ?? (owned ? "应用设置后才会更改启动方式，并重启 Steam。" : "请确认 Steam 已登录并拥有此游戏。"));
             UpdateLaunchLayout(); UpdateNoticeHeight();
         }

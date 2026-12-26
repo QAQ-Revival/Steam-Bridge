@@ -53,7 +53,7 @@ internal static class BridgeRuntime
             // A separate scheduled worker survives Steam shutdown during version repair.
             if (AutoRepair.TryStart(Profile, Config)) return 0;
             if (Environment.GetEnvironmentVariable("SteamAppId") != Profile.AppId.ToString())
-                throw new InvalidOperationException("未收到对应的 SteamAppId。请从 Steam 库中的《" + Profile.SteamName + "》官方条目开始游戏。若 Steam 刚更新，请在 QAQR 中检测 / 同步桥接。");
+                throw new InvalidOperationException("未收到对应的 SteamAppId。请从 Steam 库中的《" + Profile.SteamName + "》官方条目开始游戏。若 Steam 刚更新，请在 Mira 中检测 / 同步桥接。");
             return LaunchMethod.Normalize(Config.LaunchMethod) == LaunchMethod.Qaqr ? RunQaqr() : Bridge();
         }
     }
@@ -183,31 +183,31 @@ internal static class BridgeRuntime
             bool created;
             using (var shared = new Mutex(true, @"Local\SteamBridge-QAQR-" + WindowsIdentity.GetCurrent().User.Value, out created))
             {
-                if (!created) throw new InvalidOperationException("另一个游戏的 QAQR 桥接会话仍在运行，请先在 Steam 中停止该会话。");
+                if (!created) throw new InvalidOperationException("另一个游戏的 Mira 桥接会话仍在运行，请先在 Steam 中停止该会话。");
                 bool ready;
                 string status = Detection.ClientStatus(Profile, Launcher, Game, Channel.Id, Config.LaunchMethod, Config.QaqrPath, out ready);
                 if (!ready) throw new InvalidOperationException(status);
                 bool steamManaged = Config.QaqrSteamManaged;
-                if (GameRunning()) throw new InvalidOperationException("所选游戏已经运行。请先手动退出游戏，再从 Steam 启动。" + (steamManaged ? "请同时退出已有 QAQR。" : "QAQR 可以保持打开。"));
+                if (GameRunning()) throw new InvalidOperationException("所选游戏已经运行。请先手动退出游戏，再从 Steam 启动。" + (steamManaged ? "请同时退出已有 Mira。" : "Mira 可以保持打开。"));
                 var manager = new QaqrProcesses(Config.QaqrPath);
                 bool managerRunning = manager.Running();
                 string userData = QaqrLauncher.UserData(Config.QaqrPath, Config.QaqrUserData);
                 if (steamManaged)
                 {
-                    if (managerRunning) throw new InvalidOperationException("已开启“由 Steam 管理 QAQR”。请先完全退出已有 QAQR（包括托盘），再从 Steam 启动，才能传递叠加层。");
+                    if (managerRunning) throw new InvalidOperationException("已开启“由 Steam 管理 Mira”。请先完全退出已有 Mira（包括托盘），再从 Steam 启动，才能传递叠加层。");
                     if (!new WindowsPrincipal(WindowsIdentity.GetCurrent()).IsInRole(WindowsBuiltInRole.Administrator))
-                        throw new InvalidOperationException("Steam 管理 QAQR 需要相同的管理员权限。请先正常退出 Steam，再以管理员身份打开 Steam 后重试。");
+                        throw new InvalidOperationException("Steam 管理 Mira 需要相同的管理员权限。请先正常退出 Steam，再以管理员身份打开 Steam 后重试。");
                     // Do not use the scheduled helper: Steam must own the fresh manager
                     // and its random-name relaunch, along with the games it starts.
                     using (var launched = Process.Start(QaqrLauncher.StartInfo(Config.QaqrPath, userData, true)))
-                        Log("bridge", "由 Steam 进程链打开 QAQR PID=" + launched.Id + "；保留叠加层环境，Steam 管理本次 QAQR 与其游戏。");
+                        Log("bridge", "由 Steam 进程链打开 Mira PID=" + launched.Id + "；保留叠加层环境，Steam 管理本次 Mira 与其游戏。");
                 }
                 else
                 {
-                    Log("bridge", (managerRunning ? "唤醒已有" : "独立打开") + " QAQR；不传递 Steam 叠加层，不接管共享管理器生命周期。");
+                    Log("bridge", (managerRunning ? "唤醒已有" : "独立打开") + " Mira；不传递 Steam 叠加层，不接管共享管理器生命周期。");
                     StartIndependentQaqr(userData);
                 }
-                Log("bridge", "请在 QAQR 中选择" + Profile.Name + "并手动开始。" + (steamManaged ? "Steam 停止会结束本次 QAQR 与其游戏；QAQR 未退出时会继续计时。" : "Steam 停止仅结束桥接计时。"));
+                Log("bridge", "请在 Mira 中选择" + Profile.Name + "并手动开始。" + (steamManaged ? "Steam 停止会结束本次 Mira 与其游戏；Mira 未退出时会继续计时。" : "Steam 停止仅结束桥接计时。"));
                 var session = new QaqrSession(DateTime.UtcNow, steamManaged);
                 while (true)
                 {
@@ -217,14 +217,14 @@ internal static class BridgeRuntime
                     if (finished) break;
                     Thread.Sleep(500);
                 }
-                Log("bridge", steamManaged ? "QAQR 与所选游戏已退出，结束 Steam 管理会话。" : session.GameObserved ? "所选游戏已退出，结束计时；保留 QAQR 和其他游戏。" : "QAQR 已退出或启动未完成，结束本次等待。");
+                Log("bridge", steamManaged ? "Mira 与所选游戏已退出，结束 Steam 管理会话。" : session.GameObserved ? "所选游戏已退出，结束计时；保留 Mira 和其他游戏。" : "Mira 已退出或启动未完成，结束本次等待。");
                 return 0;
             }
         }
         catch (Exception error)
         {
-            Log("bridge", "QAQR：" + error.Message);
-            MessageBox.Show(error.Message, "steam-bridge · QAQR", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            Log("bridge", "Mira：" + error.Message);
+            MessageBox.Show(error.Message, "steam-bridge · Mira", MessageBoxButtons.OK, MessageBoxIcon.Information);
             return 1;
         }
     }
@@ -238,7 +238,7 @@ internal static class BridgeRuntime
         using (var task = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "schtasks.exe"), "/run /tn " + Arguments.Quote(TaskName)) { UseShellExecute = false, CreateNoWindow = true }))
         {
             task.WaitForExit();
-            if (task.ExitCode != 0) throw new InvalidOperationException("无法打开 QAQR，请重新应用当前游戏设置。");
+            if (task.ExitCode != 0) throw new InvalidOperationException("无法打开 Mira，请重新应用当前游戏设置。");
         }
         QaqrLaunchResult result = null;
         var deadline = DateTime.UtcNow.AddSeconds(20);
@@ -251,7 +251,7 @@ internal static class BridgeRuntime
             }
             Thread.Sleep(200);
         }
-        if (result == null) throw new TimeoutException("QAQR 启动任务未响应，请重新应用当前游戏设置。不会关闭已有 QAQR。");
+        if (result == null) throw new TimeoutException("Mira 启动任务未响应，请重新应用当前游戏设置。不会关闭已有 Mira。");
         if (!result.Success) throw new InvalidOperationException(result.Error);
     }
     private static int OpenQaqr(Request request)
@@ -260,8 +260,8 @@ internal static class BridgeRuntime
         try
         {
             if (!BridgeAlive(request)) return 0;
-            if (!QaqrLauncher.Valid(Config.QaqrPath)) throw new InvalidOperationException("QAQR 稳定入口不可用，请重新选择 QAQ-Revival.exe。");
-            if (String.IsNullOrEmpty(request.QaqrUserData) || !Path.IsPathRooted(request.QaqrUserData)) throw new InvalidDataException("QAQR 用户数据路径无效。");
+            if (!QaqrLauncher.Valid(Config.QaqrPath)) throw new InvalidOperationException("Mira 稳定入口不可用，请重新选择 QAQ-Revival.exe。");
+            if (String.IsNullOrEmpty(request.QaqrUserData) || !Path.IsPathRooted(request.QaqrUserData)) throw new InvalidDataException("Mira 用户数据路径无效。");
             using (var manager = Process.Start(QaqrLauncher.StartInfo(Config.QaqrPath, request.QaqrUserData))) { }
             // No fixed-name/PID wait: Electron may immediately exit and relaunch, or
             // activate its existing single instance. The bridge observes verified main images.

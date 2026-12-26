@@ -126,7 +126,7 @@ namespace EndfieldSteamBridge
                 if (args.Length >= 2 && args[0] == "--bridge") return BridgeRuntime.Run(args[1]);
                 return 1;
             }
-            catch (Exception error) { MessageBox.Show(error.Message, "QAQR · Steam 桥接", MessageBoxButtons.OK, MessageBoxIcon.Error); return 1; }
+            catch (Exception error) { MessageBox.Show(error.Message, "Mira · Steam 桥接", MessageBoxButtons.OK, MessageBoxIcon.Error); return 1; }
         }
     }
 }

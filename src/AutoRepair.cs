@@ -39,7 +39,7 @@ namespace EndfieldSteamBridge
                 Pid = self.Id, StartTicks = self.StartTime.ToUniversalTime().Ticks, CreatedUtcTicks = DateTime.UtcNow.Ticks, LaunchMethod = config.LaunchMethod };
             App.Save(Path.Combine(profile.Home, "request.json"), request);
             using (var task = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "schtasks.exe"), "/run /tn " + Arguments.Quote(profile.TaskName)) { UseShellExecute = false, CreateNoWindow = true }))
-            { task.WaitForExit(); if (task.ExitCode != 0) throw new InvalidOperationException("自动同步任务无法启动，请在 QAQR 中重新应用桥接设置。"); }
+            { task.WaitForExit(); if (task.ExitCode != 0) throw new InvalidOperationException("自动同步任务无法启动，请在 Mira 中重新应用桥接设置。"); }
             var deadline = DateTime.UtcNow.AddSeconds(20);
             while (DateTime.UtcNow < deadline)
             {
@@ -50,7 +50,7 @@ namespace EndfieldSteamBridge
                 }
                 Thread.Sleep(100);
             }
-            throw new TimeoutException("自动同步任务未响应，请在 QAQR 中重新应用桥接设置。");
+            throw new TimeoutException("自动同步任务未响应，请在 Mira 中重新应用桥接设置。");
         }
         public static int Finish(GameProfile profile, RuntimeConfig config, BridgeRuntime.Request request)
         {

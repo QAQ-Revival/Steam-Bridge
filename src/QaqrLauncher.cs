@@ -19,7 +19,7 @@ namespace EndfieldSteamBridge
             if (value == Qaqr) return Qaqr;
             throw new InvalidDataException("不支持的启动方式：" + value);
         }
-        public static string Name(string value) { return Normalize(value) == Qaqr ? "QAQR（Mod 管理器）" : "官方启动器"; }
+        public static string Name(string value) { return Normalize(value) == Qaqr ? "Mira（Mod 管理器）" : "官方启动器"; }
     }
 
     internal static class QaqrLauncher

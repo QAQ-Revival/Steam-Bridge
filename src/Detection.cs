@@ -112,10 +112,10 @@ namespace EndfieldSteamBridge
         {
             if (LaunchMethod.Normalize(method) == LaunchMethod.Official) return ClientStatus(profile, launcher, game, channelId, out ready);
             ready = false;
-            if (!QaqrLauncher.Valid(qaqr)) return "请选择 QAQR 安装目录中的 QAQ-Revival.exe 稳定入口";
-            if (!(profile == GameProfile.Endfield ? ValidGame(game) : WutheringLauncher.ValidGame(game))) return "请选择 QAQR 中配置的" + profile.Name + "真实游戏 EXE";
+            if (!QaqrLauncher.Valid(qaqr)) return "请选择 Mira 安装目录中的 QAQ-Revival.exe 稳定入口";
+            if (!(profile == GameProfile.Endfield ? ValidGame(game) : WutheringLauncher.ValidGame(game))) return "请选择 Mira 中配置的" + profile.Name + "真实游戏 EXE";
             if (profile == GameProfile.Endfield && GameChannel.IdentifyGame(game) != GameChannel.Get(channelId).Id) return "终末地客户端渠道与所选服务器不一致";
-            ready = true; return "QAQR 与游戏路径可用 · QAQR 可加载 Mod，请在其中手动选择游戏并开始";
+            ready = true; return "Mira 与游戏路径可用 · Mira 可加载 Mod，请在其中手动选择游戏并开始";
         }
         public static DetectionResult Scan(string launcher, string game, string channelId = null, string gameId = null, string method = null, string qaqr = null, string qaqrUserData = null, bool? qaqrSteamManaged = null, bool? autoSync = null)
         {
